@@ -2,6 +2,36 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Coding Rules
+
+### General Rules
+- **Maximum file length: 300 lines** — split files when exceeded (exceptions: generated files, config files, test files with many similar cases)
+- **DRY** — extract shared logic into helpers or base abstractions; use constants for repeated values
+- **No God Classes** — keep each class focused on a single purpose; split by responsibility
+- **Type-safe values** — use strong, explicit types (enums, typed DTOs, Literal) instead of loose/stringly-typed values
+- **String constants** — centralize in a dedicated module/class; do not scatter raw strings
+- **Self-describing classes** — classes declare their own fields via Protocol/ABC; never hardcode field lists in consumers
+- **Naming conventions** — files: `snake_case`, classes: `PascalCase`, functions/variables: `snake_case`, constants: `UPPER_SNAKE_CASE`
+- **Security baseline** — never commit secrets; validate/sanitize user input at boundaries
+- **Input validation at boundaries** — use Pydantic for validation at API/user input boundaries
+- **Confirm dependency versions** — ask before adding new packages to ensure up-to-date versions
+
+### Python-Specific Rules
+- **`pyproject.toml` is the single source of truth** — no scattered config files; commit `uv.lock`
+- **`uv` for dependency management** — use `uv add`, `uv sync`, `uv run`; never use pip directly
+- **Formatting + linting + type checking**: `ruff check`, `ruff format --check`, `mypy`
+- **Type hints on public APIs** — all public functions/classes/methods must have typed parameters + return types
+- **Tests are mandatory** — use `pytest`; unit tests for core logic; no network in unit tests
+- **Use `spec=` with MagicMock** to catch interface mismatches
+- **Structured logging** — use `logging` module, not `print()` for production logging
+- **Required batch files**: `start.bat`, `install.bat`, `update.bat`, `tools/run_tests.bat`, `tools/run_integration_tests.bat`
+
+### Test-Driven Development
+1. Write tests first
+2. Run tests and confirm they fail
+3. Implement the change
+4. Run tests again and confirm they pass
+
 ## Project Overview
 
 GPT JSON Translator automates translation of JSON files to multiple languages using OpenAI's GPT models. The tool preserves JSON structure and handles both standard JSON localization files and Flutter ARB (Application Resource Bundle) files.
@@ -22,11 +52,11 @@ GPT JSON Translator automates translation of JSON files to multiple languages us
 
 ### Main Translation Script
 ```bash
-# Using virtual environment (recommended)
-.\.venv\Scripts\python.exe json_translator.py path/to/source.json
+# Using uv (recommended)
+uv run python json_translator.py path/to/source.json
 
-# Or directly
-python json_translator.py path/to/source.json
+# Or via start.bat
+start.bat path/to/source.json
 
 # Uses settings.ini default if no path provided
 python json_translator.py
@@ -121,9 +151,21 @@ Remove all keys under "deprecated":
 ```
 
 ### Batch Files
-Multiple `.bat` files exist for different projects. These use the virtual environment and pass project-specific paths:
+Multiple `.bat` files exist for different projects. These use `uv run` and pass project-specific paths:
 ```bat
-call .\.venv\Scripts\python.exe json_translator.py "path\to\source.json"
+call uv run python json_translator.py "path\to\source.json"
+```
+
+### Project Setup & Maintenance
+```bash
+# First-time setup (installs dependencies via uv)
+install.bat
+
+# Run tests
+tools\run_tests.bat
+
+# Update all dependencies
+update.bat
 ```
 
 ## Configuration
@@ -147,8 +189,19 @@ If `settings.ini` is missing required values, the tool falls back to legacy `con
 
 ### Modular Structure
 ```
-json_translator.py          # Entry point wrapper
-json_attribute_remover.py   # Utility to remove attributes from translations
+json_translator.py          # Entry point wrapper (translation)
+json_attribute_remover.py   # Entry point wrapper (attribute removal)
+pyproject.toml              # Single source of truth for deps & tooling
+install.bat                 # First-time setup
+update.bat                  # Update dependencies
+start.bat                   # Run translator
+tools/
+├── run_tests.bat           # Run unit tests
+└── run_integration_tests.bat
+tests/
+├── conftest.py             # Shared pytest fixtures
+├── test_nested_translation.py
+└── test_nested_attribute_removal.py
 src/
 ├── main.py                 # Thin entry point (delegates to CLI)
 ├── config.py               # ConfigManager - loads settings.ini
@@ -156,13 +209,22 @@ src/
 ├── file_handler.py         # FileHandler - all file I/O operations
 ├── models/
 │   └── translation_data.py # TranslationData, TranslationResult models
+├── attribute_remover/      # Attribute removal package (split from monolith)
+│   ├── __init__.py         # Package exports
+│   ├── cli.py              # CLI entry point and argument parser
+│   ├── core.py             # Core removal logic
+│   ├── loader.py           # Attribute pattern loading/conversion
+│   ├── scanner.py          # Attribute collection from files
+│   ├── interactive.py      # Interactive selection (questionary)
+│   └── processors.py       # File processing (DRY-consolidated)
 ├── services/               # Business logic services
 │   ├── translation_orchestrator.py  # Coordinates translation workflow
 │   ├── override_service.py          # Applies override files
 │   └── recursive_translator.py      # Handles recursive translation
 ├── cli/                    # Command-line interface
 │   ├── argument_parser.py  # CLI argument definitions
-│   └── commands.py         # Command handlers and routing
+│   ├── commands.py         # Command handlers and routing
+│   └── html_commands.py    # HTML extraction command handlers
 └── utils/                  # Utility functions
     ├── path_utils.py       # Path resolution and file analysis
     ├── language_utils.py   # Language code manipulation
@@ -362,9 +424,10 @@ The codebase follows modern Python best practices:
 - **ConfigManager** (src/config.py): Configuration loading with fallback support
 - **TranslationData** (src/models/): Data models for translation workflow
 
-**JSON Attribute Remover** (json_attribute_remover.py)
+**JSON Attribute Remover** (src/attribute_remover/)
+- Split into focused modules: loader, core, scanner, interactive, processors, cli
+- DRY-consolidated: shared `_process_directory_files()` and `_print_processing_summary()` helpers
 - Uses `pathlib.Path` for modern path handling
-- Functional decomposition: load → filter → process → save
 - Returns statistics (files processed, attributes removed)
 - Configurable source file exclusion via `--exclude-source`
 
@@ -427,6 +490,9 @@ apply_overrides()
 
 ## Development Notes
 
+- **Package management**: `uv` — use `uv add` for deps, `uv sync` to install, `uv run` to execute
+- **Testing**: `uv run pytest tests/ -v` — tests use shared fixtures from `tests/conftest.py`
+- **Linting**: `uv run ruff check src/ tests/` and `uv run mypy src/`
 - OpenAI API uses `response_format={"type": "json_object"}` for structured output
 - System prompt emphasizes translating values only, not keys
 - UTF-8 encoding enforced throughout for international character support
