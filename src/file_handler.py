@@ -3,7 +3,7 @@ File handling operations for the JSON Translator.
 """
 import json
 import os
-from typing import Dict, Any, Optional, Literal
+from typing import Any, Dict, Literal, Optional
 
 from src.models.translation_data import TranslationResult
 from src.utils.validation_utils import DuplicateKeyDetector
@@ -96,27 +96,88 @@ class FileHandler:
             raise ValueError(f"Validation error in {file_path}: {str(e)}")
         except IOError as e:
             raise IOError(f"Error reading file {file_path}: {str(e)}")
-    
+
     @staticmethod
     def save_json_file(file_path: str, content: Dict[str, Any]) -> None:
         """
         Save content to a JSON file.
-        
+
         Args:
             file_path: Path where the file should be saved
             content: Dictionary content to save as JSON
-            
+
         Raises:
             IOError: If the file can't be written
         """
         try:
             # Ensure the directory exists
             os.makedirs(os.path.dirname(file_path), exist_ok=True)
-            
+
             with open(file_path, "w", encoding="utf-8") as f:
                 json.dump(content, f, indent=2, ensure_ascii=False)
         except IOError as e:
             raise IOError(f"Error saving file {file_path}: {str(e)}")
+
+    @staticmethod
+    def _load_json_by_language(
+        base_path: str,
+        language_code: str,
+        file_type: Literal['json', 'arb', 'xml'],
+        filename_pattern: Optional[str] = None,
+        subdirectory: Optional[str] = None,
+        label: str = "file",
+    ) -> Dict[str, Any]:
+        """
+        Load a JSON/ARB/XML file for a specific language from the expected path.
+
+        Args:
+            base_path: Base path where the source file is located
+            language_code: Language code to load for
+            file_type: The type of the file ('json', 'arb', or 'xml')
+            filename_pattern: The filename pattern for ARB files or XML files
+            subdirectory: Optional subdirectory (e.g., '_overrides')
+            label: Label for error messages (e.g., 'overrides', 'existing translations')
+
+        Returns:
+            Dictionary content, or empty dict if not found or on error
+        """
+        try:
+            lang_filename = FileHandler._get_language_filename(
+                language_code, file_type, filename_pattern
+            )
+        except ValueError as e:
+            print(f"Warning: {str(e)}")
+            return {}
+
+        if file_type == 'xml':
+            from src.utils.xml_handler import get_xml_output_path, load_android_xml
+            if subdirectory:
+                file_path = os.path.join(os.path.dirname(base_path), subdirectory, lang_filename)
+            else:
+                file_path = get_xml_output_path(base_path, language_code)
+            if os.path.exists(file_path):
+                try:
+                    translations, _ = load_android_xml(file_path)
+                    return translations
+                except Exception as e:
+                    print(f"Error loading XML {label} for {language_code}: {str(e)}")
+                    return {}
+            return {}
+
+        # JSON/ARB
+        path_parts = [os.path.dirname(base_path)]
+        if subdirectory:
+            path_parts.append(subdirectory)
+        path_parts.append(lang_filename)
+        file_path = os.path.join(*path_parts)
+
+        if os.path.exists(file_path):
+            try:
+                return FileHandler.load_json_file(file_path)
+            except (IOError, json.JSONDecodeError) as e:
+                print(f"Error loading {label} for {language_code}: {str(e)}")
+                return {}
+        return {}
 
     @staticmethod
     def load_overrides(
@@ -125,58 +186,11 @@ class FileHandler:
         file_type: Literal['json', 'arb', 'xml'],
         filename_pattern: Optional[str] = None
     ) -> Dict[str, Any]:
-        """
-        Load override values for a specific language, handling different file types.
-
-        Args:
-            base_path: Base path where the source file is located
-            language_code: Language code to load overrides for
-            file_type: The type of the file ('json', 'arb', or 'xml')
-            filename_pattern: The filename pattern for ARB files (e.g., 'app_{lang}.arb')
-                            or the filename for XML files (e.g., 'strings.xml')
-
-        Returns:
-            Dictionary of override values, or empty dict if none exist
-        """
-        try:
-            override_filename = FileHandler._get_language_filename(
-                language_code, file_type, filename_pattern
-            )
-        except ValueError as e:
-            print(f"Warning: {str(e)}")
-            return {}
-
-        if file_type == 'xml':
-            # XML overrides: values/_overrides/values-{lang}/strings.xml
-            overrides_path = os.path.join(
-                os.path.dirname(base_path),
-                "_overrides",
-                override_filename
-            )
-            if os.path.exists(overrides_path):
-                try:
-                    from src.utils.xml_handler import load_android_xml
-                    overrides, _ = load_android_xml(overrides_path)
-                    return overrides
-                except Exception as e:
-                    print(f"Error loading XML overrides for {language_code}: {str(e)}")
-                    return {}
-            return {}
-        else:
-            # JSON/ARB overrides
-            overrides_path = os.path.join(
-                os.path.dirname(base_path),
-                "_overrides",
-                override_filename
-            )
-
-            if os.path.exists(overrides_path):
-                try:
-                    return FileHandler.load_json_file(overrides_path)
-                except (IOError, json.JSONDecodeError) as e:
-                    print(f"Error loading overrides for {language_code}: {str(e)}")
-                    return {}
-            return {}
+        """Load override values for a specific language."""
+        return FileHandler._load_json_by_language(
+            base_path, language_code, file_type, filename_pattern,
+            subdirectory="_overrides", label="overrides"
+        )
 
     @staticmethod
     def load_existing_translations(
@@ -185,54 +199,11 @@ class FileHandler:
         file_type: Literal['json', 'arb', 'xml'],
         filename_pattern: Optional[str] = None
     ) -> Dict[str, Any]:
-        """
-        Load existing translations for a specific language, handling different file types.
-
-        Args:
-            base_path: Base path where the source file is located
-            language_code: Language code to load translations for
-            file_type: The type of the file ('json', 'arb', or 'xml')
-            filename_pattern: The filename pattern for ARB files (e.g., 'app_{lang}.arb')
-                            or the filename for XML files (e.g., 'strings.xml')
-
-        Returns:
-            Dictionary of existing translations, or empty dict if none exist
-        """
-        try:
-            existing_filename = FileHandler._get_language_filename(
-                language_code, file_type, filename_pattern
-            )
-        except ValueError as e:
-            print(f"Warning: {str(e)}")
-            return {}
-
-        if file_type == 'xml':
-            # XML translations: res/values-{lang}/strings.xml
-            # base_path is res/values/strings.xml, need to go up to res/ then to values-{lang}/
-            from src.utils.xml_handler import get_xml_output_path, load_android_xml
-            existing_path = get_xml_output_path(base_path, language_code)
-            if os.path.exists(existing_path):
-                try:
-                    translations, _ = load_android_xml(existing_path)
-                    return translations
-                except Exception as e:
-                    print(f"Error loading existing XML translations for {language_code}: {str(e)}")
-                    return {}
-            return {}
-        else:
-            # JSON/ARB translations
-            existing_path = os.path.join(
-                os.path.dirname(base_path),
-                existing_filename
-            )
-
-            if os.path.exists(existing_path):
-                try:
-                    return FileHandler.load_json_file(existing_path)
-                except (IOError, json.JSONDecodeError) as e:
-                    print(f"Error loading existing translations for {language_code}: {str(e)}")
-                    return {}
-            return {}
+        """Load existing translations for a specific language."""
+        return FileHandler._load_json_by_language(
+            base_path, language_code, file_type, filename_pattern,
+            label="existing translations"
+        )
 
     @staticmethod
     def save_translation_result(
@@ -260,12 +231,10 @@ class FileHandler:
         if file_type == 'xml':
             # XML file handling
             if xml_source_root is None:
-                print(f"Error: xml_source_root is required for XML file type")
+                print("Error: xml_source_root is required for XML file type")
                 return
 
-            from src.utils.xml_handler import (
-                build_translated_xml, save_android_xml, get_xml_output_path
-            )
+            from src.utils.xml_handler import build_translated_xml, get_xml_output_path, save_android_xml
 
             output_path = get_xml_output_path(base_path, result.language_code)
 
