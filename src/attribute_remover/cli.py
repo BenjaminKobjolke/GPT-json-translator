@@ -39,9 +39,17 @@ def create_argument_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--exclude-source",
+        action="append",
         default=None,
         help="Additional source file pattern to exclude in directory mode (e.g., app_en.arb). "
-        "en.json is always excluded in directory mode.",
+        "en.json is always excluded in directory mode. May be given multiple times "
+        "to protect several source files (e.g. --exclude-source de.json --exclude-source modules.json).",
+    )
+    parser.add_argument(
+        "--recursive",
+        action="store_true",
+        help="In directory mode, also process JSON files in subdirectories "
+        "(e.g. a modular i18n layout: <dir>/<module>/<locale>.json).",
     )
     return parser
 
@@ -62,7 +70,7 @@ def main() -> None:
             directory = path
             exclude_patterns = SOURCE_FILE_PATTERNS.copy()
             if args.exclude_source:
-                exclude_patterns.add(args.exclude_source)
+                exclude_patterns.update(args.exclude_source)
 
         if args.attributes_file:
             attributes_to_remove = load_attributes_to_remove(args.attributes_file)
@@ -91,7 +99,12 @@ def main() -> None:
         if path_type == "file":
             remove_attributes_excluding_file(args.path, attributes_to_remove)
         else:
-            remove_attributes_from_json_files(args.path, attributes_to_remove, exclude_patterns)
+            remove_attributes_from_json_files(
+                args.path,
+                attributes_to_remove,
+                exclude_patterns,
+                recursive=args.recursive,
+            )
 
     except FileNotFoundError as e:
         print(f"Error: {e}", file=sys.stderr)

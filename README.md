@@ -523,11 +523,24 @@ python json_attribute_remover.py path/to/directory path/to/attributes_to_remove.
 
 # Exclude additional source files (e.g., ARB files)
 python json_attribute_remover.py path/to/directory attributes.json --exclude-source="app_en.arb"
+
+# Protect several source files (repeat the flag)
+python json_attribute_remover.py path/to/directory attributes.json \
+  --exclude-source de.json --exclude-source modules.json
+
+# Recurse into subdirectories (modular i18n: <dir>/<module>/<locale>.json)
+python json_attribute_remover.py path/to/i18n attributes.json --recursive \
+  --exclude-source de.json
 ```
 
 **Features:**
 - **Always excludes `en.json`** by default (no configuration needed)
-- Optionally exclude additional source files via `--exclude-source` flag
+- Optionally exclude additional source files via `--exclude-source` flag —
+  **repeatable** to protect several files at once (e.g. a hand-authored
+  `de.json` and a `modules.json` manifest)
+- `--recursive` also processes JSON files in subdirectories, so a modular i18n
+  layout (`<dir>/<module>/<locale>.json`) can be cleaned in one invocation;
+  excludes are matched by filename across every subdirectory
 - Processes all other JSON files in the directory
 - Useful for bulk cleanup of translation files
 

@@ -17,6 +17,7 @@ def _process_directory_files(
     directory: Path,
     attributes_to_remove: Any,
     file_filter: Callable[[Path], bool],
+    recursive: bool = False,
 ) -> Tuple[int, int]:
     """
     Process all matching files in a directory, removing specified attributes.
@@ -25,6 +26,7 @@ def _process_directory_files(
         directory: Directory containing files to process
         attributes_to_remove: Attributes to remove (list or dict)
         file_filter: Function that returns True for files to process
+        recursive: If True, also process files in subdirectories
 
     Returns:
         Tuple of (files_processed, attributes_removed)
@@ -32,7 +34,8 @@ def _process_directory_files(
     total_files_processed = 0
     total_attributes_removed = 0
 
-    for file_path in directory.iterdir():
+    entries = directory.rglob("*") if recursive else directory.iterdir()
+    for file_path in entries:
         if file_filter(file_path):
             print(f"Processing: {file_path.name}")
             try:
@@ -118,6 +121,7 @@ def remove_attributes_from_json_files(
     attributes_to_remove: Any,
     source_patterns: Optional[Set[str]] = None,
     attributes_file: Optional[str] = None,
+    recursive: bool = False,
 ) -> None:
     """
     Remove specified attributes from all JSON files in a directory.
@@ -127,6 +131,7 @@ def remove_attributes_from_json_files(
         attributes_to_remove: Pre-loaded attributes (list or dict). Ignored if attributes_file is set.
         source_patterns: Set of source file patterns to exclude (default: SOURCE_FILE_PATTERNS)
         attributes_file: If provided, load attributes from this file instead.
+        recursive: If True, also process JSON files in subdirectories.
 
     Raises:
         FileNotFoundError: If directory doesn't exist
@@ -144,10 +149,13 @@ def remove_attributes_from_json_files(
 
     attr_count = len(attributes_to_remove) if isinstance(attributes_to_remove, (list, dict)) else 0
     print(f"Removing {attr_count} attribute(s)")
-    print(f"Processing JSON files in: {directory_path}\n")
+    scope = "recursively in" if recursive else "in"
+    print(f"Processing JSON files {scope}: {directory_path}\n")
 
     def file_filter(fp: Path) -> bool:
-        return should_process_file(fp.name, source_patterns)
+        return fp.is_file() and should_process_file(fp.name, source_patterns)
 
-    files_processed, attrs_removed = _process_directory_files(directory_path, attributes_to_remove, file_filter)
+    files_processed, attrs_removed = _process_directory_files(
+        directory_path, attributes_to_remove, file_filter, recursive=recursive
+    )
     _print_processing_summary(files_processed, attrs_removed)
