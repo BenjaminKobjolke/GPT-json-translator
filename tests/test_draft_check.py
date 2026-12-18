@@ -114,3 +114,18 @@ def test_a_unit_right_after_a_placeholder_does_not_hide_it():
 def test_percent_words_are_text_in_any_spacing():
     for text in ("5 %ige", "5\u00a0%ige", "the %age of users", "in %iger Lösung", "5%ige"):
         assert placeholders(text) == {}, text
+
+
+def test_an_escaped_percent_sign_is_text():
+    assert placeholders("%%d of 100%%s and %d%%") == placeholders("%d")
+    assert placeholders("100%% sicher") == placeholders("")
+
+
+def test_icu_quoted_braces_do_not_break_the_block():
+    source = "{n, plural, one {Type '{' then {name}} other {{name} items}}"
+    draft = "{n, plural, one {Tippe {name}} other {{name} Einträge}}"
+
+    assert placeholders(source) == placeholders(draft)
+    assert placeholders(source)["{n, plural}"] == 1
+    assert placeholders("{n, plural, other {it''s {name}}}")["{name}"] == 1
+    assert placeholders("don't lose {name}") == placeholders("{name}")

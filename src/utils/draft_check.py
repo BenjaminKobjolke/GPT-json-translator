@@ -7,6 +7,8 @@ Nothing here calls a translator or the network. A draft passes when:
 * every placeholder survives exactly (``{name}``, ``{{count}}``, ``%s``, ``%1$d``, ``%ld``,
   ``%@``). ICU ``plural``/``select`` blocks count as their argument plus the placeholders
   used in their branches; branch wording and branch sets may differ between languages;
+  ``%%`` is a percent sign; a space flag (``% d``) is not counted, since it reads as
+  ordinary text far more often than as a placeholder;
 * protected fields are byte-identical to the source: every value that is a URL, plus any
   field named with ``protected`` (dotted paths such as ``app.name``);
 * translated values are not empty.
@@ -22,8 +24,9 @@ from typing import Any, Dict, Iterable, List
 # conversion right before a letter is usually a word (German ``5%ige``, ``the %age``), so
 # there only the common argument kinds count: ``%dMB``, ``%dh``, ``%1$@s`` stay placeholders.
 _MODIFIERS = r"%(?:\d+\$)?[-+#0]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|z|t|j|L)?"
+# ``%%`` is a literal percent sign: matched first so it is never read as ``%d`` or ``%s``.
 _PLACEHOLDER = re.compile(
-    rf"\{{\{{\s*\w+\s*\}}\}}|\{{\w*\}}"
+    rf"%%|\{{\{{\s*\w+\s*\}}\}}|\{{\w*\}}"
     rf"|{_MODIFIERS}[sdiuxXoeEfFgGcCp@aA](?![A-Za-z])|{_MODIFIERS}[dsu@](?=[A-Za-z])"
 )
 _ICU = re.compile(r"\s*(\w+)\s*,\s*(plural|select|selectordinal)\s*,", re.IGNORECASE)
@@ -48,7 +51,7 @@ def flatten(data: Any, prefix: str = "") -> Dict[str, Any]:
 def placeholders(text: str) -> Counter:
     """The placeholders in ``text``, counted (order may change between languages)."""
     plain, blocks = _without_icu(text)
-    found = Counter(_PLACEHOLDER.findall(plain))
+    found = Counter(m for m in _PLACEHOLDER.findall(plain) if m != "%%")
     for header, inner in blocks:
         found[header] += 1
         found.update(set(inner))  # once each: languages have different branch sets
@@ -84,16 +87,42 @@ def _without_icu(text: str) -> tuple:
 
 
 def _closing(text: str, start: int) -> int:
-    """Index of the brace closing the one at ``start``, or -1."""
+    """Index of the brace closing the one at ``start``, or -1.
+
+    ICU apostrophe quoting is honoured: ``''`` is an apostrophe, and an apostrophe right
+    before ``{``, ``}``, ``#`` or ``|`` quotes text up to the next single one, so a quoted
+    brace is no brace. Any other apostrophe (``don't``) is plain text.
+    """
     depth = 0
-    for index in range(start, len(text)):
-        if text[index] == "{":
+    index = start
+    while index < len(text):
+        char = text[index]
+        if char == "'" and index + 1 < len(text) and text[index + 1] in "'{}#|":
+            if text[index + 1] == "'":
+                index += 2
+                continue
+            index = _quote_end(text, index + 1)
+            continue
+        if char == "{":
             depth += 1
-        elif text[index] == "}":
+        elif char == "}":
             depth -= 1
             if depth == 0:
                 return index
+        index += 1
     return -1
+
+
+def _quote_end(text: str, index: int) -> int:
+    """Index after the apostrophe closing a quote that started before ``index``."""
+    while index < len(text):
+        if text[index] == "'":
+            if index + 1 < len(text) and text[index + 1] == "'":
+                index += 2  # an apostrophe inside the quote
+                continue
+            return index + 1
+        index += 1
+    return index
 
 
 def check_draft(source: Any, draft: Any, protected: Iterable[str] = ()) -> List[str]:
