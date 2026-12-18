@@ -109,3 +109,8 @@ def test_a_unit_right_after_a_placeholder_does_not_hide_it():
     assert check_draft({"a": "Size: %dMB"}, {"a": "Größe: MB"})[0].startswith("a: placeholders")
     assert check_draft({"a": "%dh %dm"}, {"a": "%dh %dmin"}) == []
     assert sorted(placeholders("%dMB %1$@s 5%ige")) == ["%1$@", "%d"]
+
+
+def test_percent_words_are_text_in_any_spacing():
+    for text in ("5 %ige", "5\u00a0%ige", "the %age of users", "in %iger Lösung", "5%ige"):
+        assert placeholders(text) == {}, text

@@ -18,12 +18,13 @@ import re
 from collections import Counter
 from typing import Any, Dict, Iterable, List
 
-# printf: flags, width, precision, length (``%ld``, ``%lld``, ``%zu``) and conversion. After
-# a number and inside a word (German ``5%ige``) a percent sign is text; elsewhere a letter may
-# follow (``%dMB``, ``%dh``), so that is still a placeholder.
-_PRINTF = r"%(?:\d+\$)?[-+#0]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|z|t|j|L)?[sdiuxXoeEfFgGcCp@aA]"
+# printf: flags, width, precision, length (``%ld``, ``%lld``, ``%zu``) and conversion. A
+# conversion right before a letter is usually a word (German ``5%ige``, ``the %age``), so
+# there only the common argument kinds count: ``%dMB``, ``%dh``, ``%1$@s`` stay placeholders.
+_MODIFIERS = r"%(?:\d+\$)?[-+#0]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|z|t|j|L)?"
 _PLACEHOLDER = re.compile(
-    rf"\{{\{{\s*\w+\s*\}}\}}|\{{\w*\}}|(?<![0-9]){_PRINTF}|{_PRINTF}(?![A-Za-z])"
+    rf"\{{\{{\s*\w+\s*\}}\}}|\{{\w*\}}"
+    rf"|{_MODIFIERS}[sdiuxXoeEfFgGcCp@aA](?![A-Za-z])|{_MODIFIERS}[dsu@](?=[A-Za-z])"
 )
 _ICU = re.compile(r"\s*(\w+)\s*,\s*(plural|select|selectordinal)\s*,", re.IGNORECASE)
 _BRANCH = re.compile(r"\s*(?:offset:\d+\s*)?(=?[\w-]+)\s*\{")
