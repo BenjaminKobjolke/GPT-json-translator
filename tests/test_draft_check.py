@@ -129,3 +129,11 @@ def test_icu_quoted_braces_do_not_break_the_block():
     assert placeholders(source)["{n, plural}"] == 1
     assert placeholders("{n, plural, other {it''s {name}}}")["{name}"] == 1
     assert placeholders("don't lose {name}") == placeholders("{name}")
+
+
+def test_french_elision_before_a_placeholder_is_plain_text_in_a_branch():
+    source = "{n, plural, one {the {name}} other {the {name}s}}"
+    draft = "{n, plural, one {l'{name}} other {les {name}}}"
+
+    assert placeholders(draft) == placeholders(source)
+    assert placeholders("{n, plural, =0 {l'#} other {#}}")["{n, plural}"] == 1

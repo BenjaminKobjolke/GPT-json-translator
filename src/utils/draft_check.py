@@ -89,40 +89,27 @@ def _without_icu(text: str) -> tuple:
 def _closing(text: str, start: int) -> int:
     """Index of the brace closing the one at ``start``, or -1.
 
-    ICU apostrophe quoting is honoured: ``''`` is an apostrophe, and an apostrophe right
-    before ``{``, ``}``, ``#`` or ``|`` quotes text up to the next single one, so a quoted
-    brace is no brace. Any other apostrophe (``don't``) is plain text.
+    Quoted braces (``'{'``, ``'}'``) are text, and ``''`` is an apostrophe. Any other
+    apostrophe is plain text, as in Flutter ARB without escaping: French ``l'{name}`` keeps
+    its placeholder.
     """
     depth = 0
     index = start
     while index < len(text):
-        char = text[index]
-        if char == "'" and index + 1 < len(text) and text[index + 1] in "'{}#|":
-            if text[index + 1] == "'":
-                index += 2
-                continue
-            index = _quote_end(text, index + 1)
+        if text.startswith("''", index):
+            index += 2
             continue
-        if char == "{":
+        if text[index] == "'" and text[index + 1 : index + 3] in ("{'", "}'"):
+            index += 3
+            continue
+        if text[index] == "{":
             depth += 1
-        elif char == "}":
+        elif text[index] == "}":
             depth -= 1
             if depth == 0:
                 return index
         index += 1
     return -1
-
-
-def _quote_end(text: str, index: int) -> int:
-    """Index after the apostrophe closing a quote that started before ``index``."""
-    while index < len(text):
-        if text[index] == "'":
-            if index + 1 < len(text) and text[index + 1] == "'":
-                index += 2  # an apostrophe inside the quote
-                continue
-            return index + 1
-        index += 1
-    return index
 
 
 def check_draft(source: Any, draft: Any, protected: Iterable[str] = ()) -> List[str]:
