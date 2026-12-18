@@ -74,6 +74,22 @@ def test_placeholder_patterns():
     assert sorted(found) == sorted(["{a}", "{{ b }}", "{}", "%s", "%1$d", "%.2f", "%@"])
 
 
+def test_icu_branches_may_differ_but_their_placeholders_may_not():
+    source = {"n": "{count, plural, one{Item} other{{count} items for {name}}}"}
+    good = {"n": "{count, plural, one{Eintrag} few{x} other{{count} Einträge für {name}}}"}
+    lost = {"n": "{count, plural, one{Eintrag} other{{count} Einträge}}"}
+
+    assert check_draft(source, good) == []
+    assert "missing ['{name}']" in check_draft(source, lost)[0]
+
+
+def test_printf_length_modifiers_and_words_after_a_percent_sign():
+    assert check_draft({"a": "%ld left"}, {"a": "noch übrig"})[0].startswith("a: placeholders")
+    assert check_draft({"a": "%lld and %zu"}, {"a": "%lld und %zu"}) == []
+    assert check_draft({"a": "a 5% solution"}, {"a": "eine 5%ige Lösung"}) == []
+    assert sorted(placeholders("%x %e %c %ld %hhd")) == ["%c", "%e", "%hhd", "%ld", "%x"]
+
+
 def test_cli_checks_several_drafts_offline(tmp_path: Path):
     (tmp_path / "en-US.json").write_text(json.dumps(EN), encoding="utf-8")
     (tmp_path / "de-DE.json").write_text(json.dumps(DE), encoding="utf-8")

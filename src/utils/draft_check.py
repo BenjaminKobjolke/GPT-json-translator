@@ -4,7 +4,9 @@ Offline checks of a translated draft against its source, before anyone reviews t
 Nothing here calls a translator or the network. A draft passes when:
 
 * every source field is present, and no field was added (coverage);
-* every placeholder survives exactly (``{name}``, ``{{count}}``, ``%s``, ``%1$d``, ``%@``);
+* every placeholder survives exactly (``{name}``, ``{{count}}``, ``%s``, ``%1$d``, ``%ld``,
+  ``%@``). ICU ``plural``/``select`` blocks count as their argument plus the placeholders
+  used in their branches; branch wording and branch sets may differ between languages;
 * protected fields are byte-identical to the source: every value that is a URL, plus any
   field named with ``protected`` (dotted paths such as ``app.name``);
 * translated values are not empty.
@@ -16,7 +18,14 @@ import re
 from collections import Counter
 from typing import Any, Dict, Iterable, List
 
-_PLACEHOLDER = re.compile(r"\{\{\s*\w+\s*\}\}|\{\w*\}|%(?:\d+\$)?[-+#0]*\d*(?:\.\d+)?[sdifu@]")
+# printf: flags, width, precision, length (``%ld``, ``%lld``, ``%zu``) and conversion, not
+# followed by a letter, so ``5%ige`` (German) is text, not ``%i``.
+_PLACEHOLDER = re.compile(
+    r"\{\{\s*\w+\s*\}\}|\{\w*\}"
+    r"|%(?:\d+\$)?[-+#0]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|z|t|j|L)?[sdiuxXoeEfFgGcCp@aA](?![A-Za-z])"
+)
+_ICU = re.compile(r"\s*(\w+)\s*,\s*(plural|select|selectordinal)\s*,", re.IGNORECASE)
+_BRANCH = re.compile(r"\s*(?:offset:\d+\s*)?(=?[\w-]+)\s*\{")
 _URL = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
 
 
@@ -36,7 +45,53 @@ def flatten(data: Any, prefix: str = "") -> Dict[str, Any]:
 
 def placeholders(text: str) -> Counter:
     """The placeholders in ``text``, counted (order may change between languages)."""
-    return Counter(_PLACEHOLDER.findall(text))
+    plain, blocks = _without_icu(text)
+    found = Counter(_PLACEHOLDER.findall(plain))
+    for header, inner in blocks:
+        found[header] += 1
+        found.update(set(inner))  # once each: languages have different branch sets
+    return found
+
+
+def _without_icu(text: str) -> tuple:
+    """``text`` with ICU blocks cut out, and per block its header and branch placeholders."""
+    blocks = []
+    out, i = [], 0
+    while i < len(text):
+        end = _closing(text, i) if text[i] == "{" else -1
+        header = _ICU.match(text, i + 1) if end > 0 else None
+        if header is None:
+            out.append(text[i])
+            i += 1
+            continue
+        inner: list = []
+        position = header.end()
+        while True:
+            branch = _BRANCH.match(text, position, end)
+            if branch is None:
+                break
+            close = _closing(text, branch.end() - 1)
+            if close < 0 or close > end:
+                break
+            inner += list(placeholders(text[branch.end() : close]).elements())
+            position = close + 1
+        blocks.append((f"{{{header.group(1)}, {header.group(2).lower()}}}", inner))
+        out.append(" ")
+        i = end + 1
+    return "".join(out), blocks
+
+
+def _closing(text: str, start: int) -> int:
+    """Index of the brace closing the one at ``start``, or -1."""
+    depth = 0
+    for index in range(start, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return index
+    return -1
 
 
 def check_draft(source: Any, draft: Any, protected: Iterable[str] = ()) -> List[str]:

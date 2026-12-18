@@ -10,6 +10,7 @@ Two modes:
   use ``--exact-locales``. From the configured or built-in list (the default list has
   both) only the first is kept, with a warning naming the one left out, instead of two
   jobs racing on one file. Repeating the same tag is not a conflict.
+  As before this module, only "-" is split: ``pt_BR`` writes ``pt_BR.json``.
 * ``LocaleMode.EXACT`` (opt-in): outputs keep the full tag (``pt-BR.json``,
   ``app_pt_BR.arb``, ``values-pt-rBR``); the source and second input are skipped only on an
   exact match; an exclusion without a region/script excludes every variant of that

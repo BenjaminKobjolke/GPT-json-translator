@@ -109,3 +109,12 @@ def test_exact_mode_skips_the_second_input_locale_exactly():
 )
 def test_android_values_qualifier(code, qualifier):
     assert android_values_qualifier(code) == qualifier
+
+
+def test_base_mode_keeps_the_legacy_name_of_an_underscore_tag():
+    # Base mode has always split on "-" only, so pt_BR has always written pt_BR.json:
+    # it does not share pt.json with pt-PT, and nothing is dropped.
+    planned = plan_targets(["pt_BR", "pt-PT"], LocaleMode.BASE, requested=True)
+
+    assert planned == ["pt_BR", "pt-PT"]
+    assert [output_code(t, LocaleMode.BASE) for t in planned] == ["pt_BR", "pt"]
