@@ -103,3 +103,9 @@ def test_cli_checks_several_drafts_offline(tmp_path: Path):
 
     assert run.returncode == 1, run.stdout + run.stderr
     assert "de-DE.json: ok" in run.stdout and "name: protected value changed" in run.stdout
+
+
+def test_a_unit_right_after_a_placeholder_does_not_hide_it():
+    assert check_draft({"a": "Size: %dMB"}, {"a": "Größe: MB"})[0].startswith("a: placeholders")
+    assert check_draft({"a": "%dh %dm"}, {"a": "%dh %dmin"}) == []
+    assert sorted(placeholders("%dMB %1$@s 5%ige")) == ["%1$@", "%d"]
