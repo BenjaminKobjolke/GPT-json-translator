@@ -128,7 +128,8 @@ python json_translator.py "D:\release-notes\" --translate-recursive="en.json" --
 
 By default outputs are named by base language: `pt-BR` and `pt-PT` both map to `pt.json`.
 When two targets share a base language, only the first is translated (with a warning), so
-two jobs never race on one file.
+two jobs never race on one file. Matching targets against the source, the second input and other
+targets ignores case (`EN` and `en` are the same language).
 
 To keep regional variants apart (App Store and Play Store copy, `en-US`/`en-GB`,
 `pt-BR`/`pt-PT`, `fr-FR`/`fr-CA`, `zh-Hans`/`zh-Hant`), opt in to exact locales with
@@ -151,7 +152,8 @@ uv run python json_translator.py "store copy/en-US.json" --exact-locales --langu
 ### Planning a Run Without an API Key
 
 `--plan` lists the target languages, the output file of each and how many keys still need
-translation. It needs no API key, sends nothing and writes nothing:
+translation. It needs no API key, sends nothing and writes nothing (it cannot be combined
+with `--apply-overrides` or `--extract-html`):
 
 ```bash
 uv run python json_translator.py "store copy/en-US.json" --exact-locales --languages "pt-BR,pt-PT" --plan

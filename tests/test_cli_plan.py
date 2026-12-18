@@ -59,3 +59,21 @@ def test_exact_plan_refuses_colliding_targets(tmp_path: Path):
     assert result.returncode == 2
     assert "several targets would write the same output" in result.stdout
     assert "->" not in result.stdout
+
+
+def test_plan_is_refused_with_apply_overrides(tmp_path: Path):
+    source = _source(tmp_path)
+
+    result = _plan(tmp_path, str(source), "--apply-overrides")
+
+    assert result.returncode == 2
+    assert "cannot be combined" in result.stdout
+
+
+def test_default_plan_says_which_targets_it_skips(tmp_path: Path):
+    source = _source(tmp_path)
+
+    result = _plan(tmp_path, str(source), "--languages", "en,pt-PT,pt-BR")
+
+    assert "Skipping en (source" in result.stdout
+    assert "[WARNING] pt-PT, pt-BR share the output for 'pt'" in result.stdout

@@ -191,8 +191,15 @@ def save_android_xml(root: ET.Element, file_path: str, use_cdata: bool = False) 
 
     lines.append('</resources>')
 
-    with open(file_path, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(lines))
+    # Write a sibling first: an interrupted run never leaves a truncated resource file.
+    partial = f"{file_path}.{os.getpid()}.partial"
+    try:
+        with open(partial, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lines))
+        os.replace(partial, file_path)
+    finally:
+        if os.path.exists(partial):
+            os.remove(partial)
 
 
 def _format_text(text: str, use_cdata: bool) -> str:

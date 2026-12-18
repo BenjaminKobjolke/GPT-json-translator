@@ -13,12 +13,9 @@ Two modes:
   language. Two targets for one output (also differing only by case, which collide on
   case-insensitive file systems) stop the run before anything is translated.
 """
-import logging
 import re
 from enum import Enum
 from typing import List, Optional
-
-logger = logging.getLogger(__name__)
 
 _TAG = re.compile(r"^([A-Za-z]{2,3})(?:[-_]([A-Za-z]{4}))?(?:[-_]([A-Za-z]{2}|[0-9]{3}))?$")
 
@@ -92,9 +89,10 @@ def plan_targets(
         and not _same_language(target, source, mode)
         and not _same_language(target, second, mode)
     ]
-    dropped = len(targets) - len(planned)
+    # Printed like the rest of the CLI (logging is not configured for users).
+    dropped = [target for target in targets if target not in planned]
     if dropped:
-        logger.info("Skipping %d target language(s) (source, second input or excluded)", dropped)
+        print(f"Skipping {', '.join(dropped)} (source, second input or excluded)")
     return _unique_outputs(planned, mode)
 
 
@@ -124,10 +122,8 @@ def _unique_outputs(targets: List[str], mode: LocaleMode) -> List[str]:
         details = "; ".join(" and ".join(group) for group in collisions.values())
         raise LocaleError(f"several targets would write the same output: {details}")
     for group in collisions.values():
-        logger.warning(
-            "%s share the output for %r; translating only %s (use exact locales to keep both)",
-            ", ".join(group),
-            output_code(group[0], mode),
-            group[0],
+        print(
+            f"[WARNING] {', '.join(group)} share the output for {output_code(group[0], mode)!r}; "
+            f"translating only {group[0]} (use --exact-locales to keep both)"
         )
     return [group[0] for group in by_output.values()]

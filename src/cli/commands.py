@@ -27,6 +27,12 @@ def run_translation_command() -> None:
     parser = create_argument_parser()
     args = parser.parse_args()
 
+    # --plan and --exact-locales apply to translation runs only; refuse rather than ignore them.
+    if (args.plan or args.exact_locales) and (args.extract_html or args.apply_overrides):
+        print("[ERROR] --plan and --exact-locales cannot be combined with "
+              "--extract-html or --apply-overrides")
+        sys.exit(2)
+
     # Route to HTML extraction if --extract-html is set
     if args.extract_html:
         from src.cli.html_commands import handle_html_extraction
