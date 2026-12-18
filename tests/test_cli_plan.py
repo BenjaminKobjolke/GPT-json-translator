@@ -42,13 +42,25 @@ def test_exact_plan_lists_full_tag_outputs_and_missing_keys(tmp_path: Path):
 
 
 def test_default_plan_keeps_base_language_outputs(tmp_path: Path):
+    """The built-in list has pt-PT and pt-BR: still one pt.json, and it says so."""
     source = _source(tmp_path)
 
-    result = _plan(tmp_path, str(source), "--languages", "pt-PT,pt-BR")
+    result = _plan(tmp_path, str(source))
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert "pt-PT -> pt.json: 2 to translate" in result.stdout
     assert "pt-BR ->" not in result.stdout
+    assert "[WARNING] pt-PT, pt-BR share the output for 'pt'; translating only pt-PT" in result.stdout
+
+
+def test_base_plan_refuses_variants_requested_for_one_output(tmp_path: Path):
+    source = _source(tmp_path)
+
+    result = _plan(tmp_path, str(source), "--languages", "pt-PT,pt-BR")
+
+    assert result.returncode == 2
+    assert "pt-PT and pt-BR would all write 'pt'" in result.stdout
+    assert "->" not in result.stdout
 
 
 def test_exact_plan_refuses_colliding_targets(tmp_path: Path):
@@ -73,7 +85,7 @@ def test_plan_is_refused_with_apply_overrides(tmp_path: Path):
 def test_default_plan_says_which_targets_it_skips(tmp_path: Path):
     source = _source(tmp_path)
 
-    result = _plan(tmp_path, str(source), "--languages", "en,pt-PT,pt-BR")
+    result = _plan(tmp_path, str(source), "--languages", "en,pt-BR,de")
 
     assert "Skipping en (source" in result.stdout
-    assert "[WARNING] pt-PT, pt-BR share the output for 'pt'" in result.stdout
+    assert "pt-BR -> pt.json" in result.stdout and "de -> de.json" in result.stdout

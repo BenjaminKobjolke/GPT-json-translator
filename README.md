@@ -127,8 +127,10 @@ python json_translator.py "D:\release-notes\" --translate-recursive="en.json" --
 ### Exact Locales (regional variants)
 
 By default outputs are named by base language: `pt-BR` and `pt-PT` both map to `pt.json`.
-When two targets share a base language, only the first is translated (with a warning), so
-two jobs never race on one file. Matching targets against the source, the second input and other
+Naming two such targets in `--languages` stops the run (exit 2): request one, or use
+`--exact-locales`. From the configured or built-in list (which has both `pt-PT` and
+`pt-BR`) only the first is translated, with a warning naming the one left out, so two
+jobs never race on one file. Naming the same tag twice (`pt-BR,pt_br`) is not a conflict. Matching targets against the source, the second input and other
 targets ignores case (`EN` and `en` are the same language).
 
 To keep regional variants apart (App Store and Play Store copy, `en-US`/`en-GB`,
@@ -157,6 +159,18 @@ with `--apply-overrides` or `--extract-html`):
 
 ```bash
 uv run python json_translator.py "store copy/en-US.json" --exact-locales --languages "pt-BR,pt-PT" --plan
+```
+
+### Checking Drafts Offline
+
+`check_draft.py` compares translated drafts with their source without a translator or the
+network: every field present and none added, placeholders (`{name}`, `{{count}}`, `%s`,
+`%1$d`, `%@`) kept exactly, URLs and the fields given with `--protect` unchanged, and no
+empty values. Exit 1 when a draft has problems. Wording (and permission texts in
+particular) still needs a human review.
+
+```bash
+uv run python check_draft.py "store copy/en-US.json" "store copy/de-DE.json" --protect name
 ```
 
 ### Dual-Language Mode

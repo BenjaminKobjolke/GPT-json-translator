@@ -6,7 +6,10 @@ Two modes:
 * ``LocaleMode.BASE`` (default, unchanged behaviour): outputs are named by base language
   (``pt-BR`` -> ``pt.json``); source, exclusion and second-input filters compare base
   languages. Targets that share one base (``pt-PT`` and ``pt-BR``) would write the same
-  file, so only the first is kept, with a warning, instead of two jobs racing on it.
+  file. Requested on the command line (``--languages``) that is an error: name one, or
+  use ``--exact-locales``. From the configured or built-in list (the default list has
+  both) only the first is kept, with a warning naming the one left out, instead of two
+  jobs racing on one file. Repeating the same tag is not a conflict.
 * ``LocaleMode.EXACT`` (opt-in): outputs keep the full tag (``pt-BR.json``,
   ``app_pt_BR.arb``, ``values-pt-rBR``); the source and second input are skipped only on an
   exact match; an exclusion without a region/script excludes every variant of that
@@ -80,8 +83,13 @@ def plan_targets(
     excluded: Optional[List[str]] = None,
     source: Optional[str] = None,
     second: Optional[str] = None,
+    requested: bool = False,
 ) -> List[str]:
-    """Filter ``targets`` for ``mode`` and make sure every output is written once."""
+    """Filter ``targets`` for ``mode`` and make sure every output is written once.
+
+    ``requested``: the targets were named for this run (``--languages``), so a base-mode
+    conflict is refused rather than resolved by keeping the first.
+    """
     planned = [
         target
         for target in targets
@@ -93,7 +101,9 @@ def plan_targets(
     dropped = [target for target in targets if target not in planned]
     if dropped:
         print(f"Skipping {', '.join(dropped)} (source, second input or excluded)")
-    return _unique_outputs(planned, mode)
+    if mode is LocaleMode.BASE:
+        planned = _without_repeats(planned)
+    return _unique_outputs(planned, mode, requested)
 
 
 def _excluded(target: str, excluded: List[str], mode: LocaleMode) -> bool:
@@ -113,11 +123,33 @@ def _same_language(target: str, other: Optional[str], mode: LocaleMode) -> bool:
     return output_code(target, mode).casefold() == output_code(other, mode).casefold()
 
 
-def _unique_outputs(targets: List[str], mode: LocaleMode) -> List[str]:
+def _without_repeats(targets: List[str]) -> List[str]:
+    """Base mode: a tag named twice (``pt-BR`` and ``pt_br``) asks for one output.
+
+    Exact mode keeps refusing such pairs (they differ only in spelling or case)."""
+    seen: set = set()
+    kept = []
+    for target in targets:
+        key = canonical_locale(target).casefold()
+        if key not in seen:
+            seen.add(key)
+            kept.append(target)
+    return kept
+
+
+def _unique_outputs(targets: List[str], mode: LocaleMode, requested: bool) -> List[str]:
     by_output: dict[str, List[str]] = {}
     for target in targets:
         by_output.setdefault(output_code(target, mode).casefold(), []).append(target)
     collisions = {key: group for key, group in by_output.items() if len(group) > 1}
+    if collisions and mode is LocaleMode.BASE and requested:
+        details = "; ".join(
+            f"{' and '.join(group)} would all write {output_code(group[0], mode)!r}"
+            for group in collisions.values()
+        )
+        raise LocaleError(
+            f"{details}; request one of them, or use --exact-locales to keep each"
+        )
     if collisions and mode is LocaleMode.EXACT:
         details = "; ".join(" and ".join(group) for group in collisions.values())
         raise LocaleError(f"several targets would write the same output: {details}")

@@ -1,0 +1,89 @@
+"""Offline en-US -> de-DE draft checks: coverage, placeholders, protected fields."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from src.utils.draft_check import check_draft, placeholders
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# Synthetic store-like texts (not any app's real, unreleased copy).
+EN = {
+    "name": "Example Habits",
+    "subtitle": "Build better routines",
+    "privacyPolicyUrl": "https://example.com/privacy",
+    "description": "Track {count} habits a day. Hello %s, you finished %1$d of {{total}}.",
+    "keywords": ["habits", "routine"],
+    "limits": {"free": 3},
+}
+DE = {
+    "name": "Example Habits",
+    "subtitle": "Bessere Routinen aufbauen",
+    "privacyPolicyUrl": "https://example.com/privacy",
+    "description": "Verfolge {count} Gewohnheiten am Tag. Hallo %s, {{total}}: %1$d erledigt.",
+    "keywords": ["Gewohnheiten", "Routine"],
+    "limits": {"free": 3},
+}
+
+
+def test_a_complete_german_draft_passes():
+    assert check_draft(EN, DE, protected=["name"]) == []
+
+
+def test_missing_and_added_fields_are_reported():
+    draft = {key: value for key, value in DE.items() if key != "subtitle"}
+    draft["promo"] = "Neu"
+
+    issues = check_draft(EN, draft)
+
+    assert "subtitle: missing" in issues and "promo: not in the source" in issues
+
+
+def test_lost_renamed_or_added_placeholders_are_reported():
+    draft = dict(DE, description="Verfolge {anzahl} Gewohnheiten. Hallo %s %s, {{total}}.")
+
+    issue = " ".join(check_draft(EN, draft))
+
+    assert "missing ['%1$d', '{count}']" in issue and "added ['%s', '{anzahl}']" in issue
+
+
+def test_urls_and_named_fields_are_protected():
+    draft = dict(DE, privacyPolicyUrl="https://example.com/datenschutz", name="Beispiel")
+
+    issues = check_draft(EN, draft, protected=["name"])
+
+    assert "privacyPolicyUrl: protected value changed" in issues
+    assert "name: protected value changed" in issues
+
+
+def test_a_protected_field_that_does_not_exist_is_a_mistake():
+    assert "appName: protected field is not in the source" in check_draft(EN, DE, ["appName"])
+
+
+def test_empty_translations_and_changed_numbers_are_reported():
+    draft = dict(DE, subtitle="  ", limits={"free": 5})
+
+    issues = check_draft(EN, draft)
+
+    assert "subtitle: empty or not text" in issues and "limits.free: non-text value changed" in issues
+
+
+def test_placeholder_patterns():
+    found = placeholders("{a} {{ b }} {} %s %1$d %.2f %@ 100% sure")
+    assert sorted(found) == sorted(["{a}", "{{ b }}", "{}", "%s", "%1$d", "%.2f", "%@"])
+
+
+def test_cli_checks_several_drafts_offline(tmp_path: Path):
+    (tmp_path / "en-US.json").write_text(json.dumps(EN), encoding="utf-8")
+    (tmp_path / "de-DE.json").write_text(json.dumps(DE), encoding="utf-8")
+    (tmp_path / "fr-FR.json").write_text(json.dumps(dict(DE, name="")), encoding="utf-8")
+
+    run = subprocess.run(
+        [sys.executable, str(ROOT / "check_draft.py"), str(tmp_path / "en-US.json"),
+         str(tmp_path / "de-DE.json"), str(tmp_path / "fr-FR.json"), "--protect", "name"],
+        capture_output=True, text=True, timeout=60, env={"PATH": "/usr/bin:/bin"},
+    )
+
+    assert run.returncode == 1, run.stdout + run.stderr
+    assert "de-DE.json: ok" in run.stdout and "name: protected value changed" in run.stdout

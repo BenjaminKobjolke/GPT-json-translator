@@ -65,9 +65,37 @@ def test_exact_mode_refuses_two_targets_for_one_output():
         plan_targets(["pt-BR", "pt_br"], LocaleMode.EXACT)
 
 
-def test_base_mode_keeps_the_first_of_colliding_variants_instead_of_racing():
+def test_base_mode_keeps_the_first_of_colliding_variants_instead_of_racing(capsys):
     # Both used to write pt.json concurrently; the result depended on timing.
     assert plan_targets(["pt-PT", "pt-BR", "de-DE"], LocaleMode.BASE) == ["pt-PT", "de-DE"]
+    assert "pt-PT, pt-BR share the output for 'pt'; translating only pt-PT" in capsys.readouterr().out
+
+
+def test_base_mode_order_decides_which_configured_variant_is_kept(capsys):
+    assert plan_targets(["pt-BR", "pt-PT"], LocaleMode.BASE) == ["pt-BR"]
+    assert "translating only pt-BR" in capsys.readouterr().out
+
+
+def test_base_mode_refuses_conflicting_variants_requested_on_the_command_line():
+    with pytest.raises(LocaleError, match="pt-PT and pt-BR would all write 'pt'.*--exact-locales"):
+        plan_targets(["pt-PT", "pt-BR"], LocaleMode.BASE, requested=True)
+    with pytest.raises(LocaleError, match="zh-CN and zh-Hant-TW"):
+        plan_targets(["zh-CN", "zh-Hant-TW", "de"], LocaleMode.BASE, requested=True)
+
+
+def test_repeating_one_tag_is_not_a_conflict(capsys):
+    assert plan_targets(["pt-BR", "pt_br", "de"], LocaleMode.BASE, requested=True) == ["pt-BR", "de"]
+    assert "WARNING" not in capsys.readouterr().out
+
+
+def test_excluding_one_variant_resolves_a_requested_conflict_only_in_exact_mode():
+    # Base mode compares base languages, so excluding pt-PT also excludes pt-BR, as before.
+    assert plan_targets(["pt-PT", "pt-BR", "de"], LocaleMode.BASE, excluded=["pt-PT"], requested=True) == ["de"]
+    assert plan_targets(["pt-PT", "pt-BR"], LocaleMode.EXACT, excluded=["pt-PT"], requested=True) == ["pt-BR"]
+
+
+def test_the_source_language_removes_every_variant_before_the_conflict_check():
+    assert plan_targets(["pt-PT", "pt-BR", "fr"], LocaleMode.BASE, source="pt", requested=True) == ["fr"]
 
 
 def test_exact_mode_skips_the_second_input_locale_exactly():

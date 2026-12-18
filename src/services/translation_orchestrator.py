@@ -202,6 +202,7 @@ class TranslationOrchestrator:
             excluded=excluded_languages,
             source=source_language,
             second=second_language_code,
+            requested=bool(override_languages),
         )
         print(f"Target languages ({locale_mode.value} mode): {', '.join(target_languages)}")
 
