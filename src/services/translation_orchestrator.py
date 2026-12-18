@@ -9,7 +9,8 @@ from src.config import ConfigManager
 from src.file_handler import FileHandler
 from src.translator import TranslationService
 from src.models.translation_data import TranslationData, TranslationResult
-from src.utils.language_utils import parse_language_code, filter_excluded_languages, filter_source_language
+from src.services.locale_plan import print_plan
+from src.utils.locale_resolution import LocaleMode, output_code, plan_targets
 from src.utils.output_utils import print_translation_summary, print_hints_summary
 from src.utils.path_utils import analyze_input_filename
 
@@ -24,7 +25,8 @@ class TranslationOrchestrator:
         translation_service: TranslationService,
         translation_data: TranslationData,
         target_language: str,
-        use_cdata: bool = False
+        use_cdata: bool = False,
+        locale_mode: LocaleMode = LocaleMode.BASE
     ) -> Optional[TranslationResult]:
         """
         Process translation for a single language.
@@ -34,11 +36,12 @@ class TranslationOrchestrator:
             translation_data: The translation data object
             target_language: The target language code
             use_cdata: For XML files, wrap strings in CDATA sections (default: False)
+            locale_mode: BASE names outputs by language ('pt'), EXACT by full tag ('pt-BR')
 
         Returns:
             TranslationResult object if translation was performed, None otherwise
         """
-        lang_code = parse_language_code(target_language)
+        lang_code = output_code(target_language, locale_mode)
         print(f"Processing language: {lang_code}")
 
         # Load existing translations and overrides using file type info
@@ -46,14 +49,16 @@ class TranslationOrchestrator:
             translation_data.input_path,
             lang_code,
             translation_data.file_type,
-            translation_data.filename_pattern
+            translation_data.filename_pattern,
+            locale_mode=locale_mode
         )
 
         overrides = FileHandler.load_overrides(
             translation_data.input_path,
             lang_code,
             translation_data.file_type,
-            translation_data.filename_pattern
+            translation_data.filename_pattern,
+            locale_mode=locale_mode
         )
 
         # Determine which keys need translation (pass file_type to filter)
@@ -117,7 +122,8 @@ class TranslationOrchestrator:
                 translation_data.file_type,
                 translation_data.filename_pattern,
                 xml_source_root=translation_data.xml_source_root,
-                use_cdata=use_cdata
+                use_cdata=use_cdata,
+                locale_mode=locale_mode
             )
 
             return None
@@ -129,7 +135,8 @@ class TranslationOrchestrator:
         excluded_languages: Optional[List[str]] = None,
         use_cdata: bool = False,
         second_input_data: Optional[tuple] = None,
-        override_languages: Optional[List[str]] = None
+        override_languages: Optional[List[str]] = None,
+        locale_mode: Optional[LocaleMode] = None
     ) -> None:
         """
         Process translation for a single source file.
@@ -141,7 +148,11 @@ class TranslationOrchestrator:
             use_cdata: For XML files, wrap strings in CDATA sections (default: False)
             second_input_data: Optional tuple of (second_json, second_language_code) for dual-language mode
             override_languages: Optional list of language codes to override config languages
+            locale_mode: BASE or EXACT full-tag outputs (default: config "locale_mode", else
+                BASE); see locale_resolution. config "dry_run" only prints the plan.
         """
+        if locale_mode is None:
+            locale_mode = LocaleMode(config.get("locale_mode", LocaleMode.BASE.value))
         # Analyze the input filename
         file_type, source_language, filename_pattern = analyze_input_filename(input_path)
 
@@ -176,10 +187,6 @@ class TranslationOrchestrator:
         else:
             target_languages = config["languages"]
 
-        # Filter languages based on exclusions
-        target_languages = filter_excluded_languages(target_languages, excluded_languages)
-        target_languages = filter_source_language(target_languages, source_language)
-
         # Unpack second input data if provided
         second_input_json = None
         second_language_code = None
@@ -187,15 +194,16 @@ class TranslationOrchestrator:
             second_input_json, second_language_code = second_input_data
             print(f"Using dual-language mode with second input: {second_language_code}")
 
-            # Automatically exclude the second language from translation targets
-            second_base = parse_language_code(second_language_code)
-            original_count = len(target_languages)
-            target_languages = [
-                lang for lang in target_languages
-                if parse_language_code(lang) != second_base
-            ]
-            if len(target_languages) < original_count:
-                print(f"Automatically excluded {second_language_code} from translation targets")
+        # Exclusions, the source and the second input are skipped; each output is written once.
+        # Raises LocaleError (handled by the CLI) before anything is translated or written.
+        target_languages = plan_targets(
+            target_languages,
+            locale_mode,
+            excluded=excluded_languages,
+            source=source_language,
+            second=second_language_code,
+        )
+        print(f"Target languages ({locale_mode.value} mode): {', '.join(target_languages)}")
 
         # Create translation data
         translation_data = TranslationData(
@@ -208,6 +216,10 @@ class TranslationOrchestrator:
             second_input_json=second_input_json,
             second_language_code=second_language_code
         )
+
+        if config.get("dry_run"):
+            print_plan(translation_data, locale_mode)
+            return
 
         # Print hints summary
         print_hints_summary(translation_data.global_hints, translation_data.field_hints)
@@ -229,7 +241,8 @@ class TranslationOrchestrator:
                     translation_service,
                     translation_data,
                     target_language,
-                    use_cdata
+                    use_cdata,
+                    locale_mode
                 )
                 future_to_language[future] = target_language
 
@@ -246,7 +259,8 @@ class TranslationOrchestrator:
                             translation_data.file_type,
                             translation_data.filename_pattern,
                             xml_source_root=translation_data.xml_source_root,
-                            use_cdata=use_cdata
+                            use_cdata=use_cdata,
+                            locale_mode=locale_mode
                         )
                 except Exception as e:
                     print(f"Error processing translation for {target_language}:")

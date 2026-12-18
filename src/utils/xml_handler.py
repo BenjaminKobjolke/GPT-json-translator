@@ -6,6 +6,7 @@ from typing import Dict, Any, Tuple, List, Optional
 from pathlib import Path
 import os
 import copy
+from src.utils.locale_resolution import LocaleMode, xml_qualifier
 
 
 def load_android_xml(file_path: str) -> Tuple[Dict[str, Any], ET.Element]:
@@ -273,7 +274,9 @@ def _indent_xml(elem: ET.Element, level: int = 0) -> None:
             elem.tail = indent
 
 
-def get_xml_output_path(source_path: str, language_code: str) -> str:
+def get_xml_output_path(
+    source_path: str, language_code: str, locale_mode: LocaleMode = LocaleMode.BASE
+) -> str:
     """
     Calculate the output path for a translated XML file.
 
@@ -293,11 +296,8 @@ def get_xml_output_path(source_path: str, language_code: str) -> str:
     filename = source_path.name  # e.g., 'strings.xml'
     parent_dir = source_path.parent  # e.g., '.../values'
 
-    # Extract base language code (de from de-DE)
-    base_lang = language_code.split('-')[0]
-
-    # Build new directory name: values -> values-de
-    new_dir_name = f"values-{base_lang}"
+    # values-de (base language), or values-pt-rBR / values-b+zh+Hant in exact mode
+    new_dir_name = f"values-{xml_qualifier(language_code, locale_mode)}"
 
     # Build full output path: parent_of_values / values-de / strings.xml
     output_path = parent_dir.parent / new_dir_name / filename

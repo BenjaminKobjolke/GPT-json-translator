@@ -11,6 +11,7 @@ from src.file_handler import FileHandler
 from src.services.override_service import OverrideService
 from src.services.recursive_translator import RecursiveTranslator
 from src.services.translation_orchestrator import TranslationOrchestrator
+from src.utils.locale_resolution import LocaleError
 from src.utils.path_utils import analyze_input_filename, get_input_path
 
 
@@ -39,10 +40,14 @@ def run_translation_command() -> None:
 
     # Load and validate configuration
     config_manager = ConfigManager()
-    if not config_manager.validate():
+    # A plan sends nothing, so it needs no API key.
+    if not args.plan and not config_manager.validate():
         sys.exit(1)
 
     config = config_manager.get_config()
+    if args.exact_locales:
+        config["locale_mode"] = "exact"
+    config["dry_run"] = bool(args.plan)
 
     # Parse excluded languages if provided
     excluded_languages = _parse_comma_list(args.exclude_languages)
@@ -50,13 +55,17 @@ def run_translation_command() -> None:
     # Parse override languages if provided
     override_languages = _parse_comma_list(args.languages)
 
-    # Route to recursive translator if --translate-recursive is set
-    if args.translate_recursive:
-        _handle_recursive_translation(args, config, excluded_languages, override_languages)
-        return
+    try:
+        # Route to recursive translator if --translate-recursive is set
+        if args.translate_recursive:
+            _handle_recursive_translation(args, config, excluded_languages, override_languages)
+            return
 
-    # Handle regular single-file translation
-    _handle_single_file_translation(args, config, excluded_languages, override_languages)
+        # Handle regular single-file translation
+        _handle_single_file_translation(args, config, excluded_languages, override_languages)
+    except LocaleError as e:
+        print(f"[ERROR] {str(e)}")
+        sys.exit(2)
 
 
 def _handle_apply_overrides(args) -> None:

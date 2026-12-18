@@ -124,6 +124,39 @@ python json_translator.py source.json --languages="de-DE,fr-FR,es-ES" --exclude=
 python json_translator.py "D:\release-notes\" --translate-recursive="en.json" --languages="de-DE,fr-FR"
 ```
 
+### Exact Locales (regional variants)
+
+By default outputs are named by base language: `pt-BR` and `pt-PT` both map to `pt.json`.
+When two targets share a base language, only the first is translated (with a warning), so
+two jobs never race on one file.
+
+To keep regional variants apart (App Store and Play Store copy, `en-US`/`en-GB`,
+`pt-BR`/`pt-PT`, `fr-FR`/`fr-CA`, `zh-Hans`/`zh-Hant`), opt in to exact locales with
+`--exact-locales` or `exact_locales = true` in the `[Languages]` section of `settings.ini`:
+
+```bash
+uv run python json_translator.py "store copy/en-US.json" --exact-locales --languages "en-GB,pt-BR,pt-PT,fr-CA,zh-Hant"
+```
+
+- Outputs keep the full, canonical tag: `pt-BR.json`, `app_pt_BR.arb` (`@@locale: pt_BR`),
+  Android `values-pt-rBR` / `values-b+zh+Hant`.
+- The source file and the `--second-input` language are skipped only on an exact match, so
+  an `en-US` source still produces `en-GB`.
+- `--exclude pt` excludes every `pt-*` target; `--exclude pt-BR` excludes only that one.
+- Overrides are per locale: `_overrides/pt-BR.json` applies to `pt-BR` only (no fallback to
+  `_overrides/pt.json`).
+- Targets that would write the same output (`pt-BR` and `pt_br`, which also collide on
+  case-insensitive file systems) stop the run with exit code 2 before anything is sent.
+
+### Planning a Run Without an API Key
+
+`--plan` lists the target languages, the output file of each and how many keys still need
+translation. It needs no API key, sends nothing and writes nothing:
+
+```bash
+uv run python json_translator.py "store copy/en-US.json" --exact-locales --languages "pt-BR,pt-PT" --plan
+```
+
 ### Dual-Language Mode
 
 The `--second-input` flag enables dual-language translation, where the AI receives both your primary source (e.g., English) and a second language (e.g., German) to produce better translations for other languages. This is particularly useful when you have a high-quality human translation in one language that can help inform translations to other languages.

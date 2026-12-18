@@ -32,6 +32,20 @@ def create_argument_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
+        '--exact-locales',
+        action='store_true',
+        help='Keep full locale tags for outputs (pt-BR.json, app_pt_BR.arb, values-pt-rBR) '
+             'instead of base languages; colliding targets stop the run'
+    )
+
+    parser.add_argument(
+        '--plan',
+        action='store_true',
+        help='Show target languages, output files and keys still to translate; '
+             'no API key needed and nothing is sent or written'
+    )
+
+    parser.add_argument(
         '--apply-overrides',
         action='store_true',
         help='Apply override files only, without performing translation'

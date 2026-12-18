@@ -8,6 +8,7 @@ from typing import Dict, Any, List, Optional
 from src.services.translation_orchestrator import TranslationOrchestrator
 from src.utils.file_discovery import find_directories_with_source_file, has_only_source_file
 from src.utils.path_utils import analyze_input_filename
+from src.utils.locale_resolution import LocaleError
 
 
 class RecursiveTranslator:
@@ -172,6 +173,9 @@ class RecursiveTranslator:
                 )
                 processed_count += 1
                 print()
+            except LocaleError:
+                # A target-list problem applies to every directory: stop instead of repeating it.
+                raise
             except Exception as e:
                 print(f"Error processing {source_file_path}: {str(e)}")
                 print()

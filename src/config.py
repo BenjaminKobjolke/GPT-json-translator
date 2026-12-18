@@ -18,6 +18,8 @@ class ConfigManager:
         self.source_path: Optional[str] = None
         self.model: str = "gpt-4o-mini"  # Default model
         self.languages: List[str] = []
+        # "base" (pt-BR -> pt.json, default) or "exact" (pt-BR -> pt-BR.json)
+        self.locale_mode: str = "base"
         self._load_config()
     
     @staticmethod
@@ -71,6 +73,8 @@ class ConfigManager:
             if languages_str:
                 # Split by comma and strip whitespace
                 self.languages = [lang.strip() for lang in languages_str.split(',') if lang.strip()]
+            exact = self._get_config_value(config, 'Languages', 'exact_locales', 'false')
+            self.locale_mode = "exact" if exact and exact.lower() in ("1", "true", "yes") else "base"
 
         except Exception as e:
             print(f"Error loading configuration: {str(e)}")
@@ -148,5 +152,6 @@ class ConfigManager:
             "api_key": self.api_key,
             "source_path": self.source_path,
             "model": self.model,
-            "languages": self.languages
+            "languages": self.languages,
+            "locale_mode": self.locale_mode
         }
