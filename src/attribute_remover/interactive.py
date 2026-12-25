@@ -2,11 +2,29 @@
 import sys
 from typing import Any, Dict, List, Optional
 
+from src.attribute_remover.constants import CONFIRM_REPLY, QUIT_REPLY
+from src.attribute_remover.watcher_input import ask_line, is_watcher_run, parse_choice
+
 try:
     import questionary
     QUESTIONARY_AVAILABLE = True
 except ImportError:
     QUESTIONARY_AVAILABLE = False
+
+
+def select_attribute(attributes: Dict[str, Any]) -> Optional[str]:
+    """
+    Let the user pick one attribute: arrow-key menu in a terminal, numbered list in a watcher run.
+
+    Args:
+        attributes: Dict mapping attribute paths to their values
+
+    Returns:
+        Selected attribute path, or None if user quits
+    """
+    if is_watcher_run():
+        return interactive_select_attribute(sorted(attributes))
+    return interactive_select_with_arrows(attributes)
 
 
 def interactive_select_with_arrows(attributes: Dict[str, Any]) -> Optional[str]:
@@ -63,16 +81,13 @@ def interactive_select_attribute(attributes: List[str]) -> Optional[str]:
     print()
 
     while True:
-        choice = input("Enter the number of the attribute to remove (or 'q' to quit): ").strip()
-        if choice.lower() == "q":
+        reply = ask_line(f"Enter the number of the attribute to remove (or '{QUIT_REPLY}' to quit): ")
+        if reply is None or reply.strip().lower() == QUIT_REPLY:
             return None
-        try:
-            index = int(choice) - 1
-            if 0 <= index < len(attributes):
-                return attributes[index]
-            print(f"Please enter a number between 1 and {len(attributes)}")
-        except ValueError:
-            print("Invalid input. Enter a number or 'q' to quit.")
+        number = parse_choice(reply, len(attributes))
+        if number is not None:
+            return attributes[number - 1]
+        print(f"Please enter a number between 1 and {len(attributes)}, or '{QUIT_REPLY}' to quit.")
 
 
 def confirm_removal(attribute: str) -> bool:
@@ -85,5 +100,5 @@ def confirm_removal(attribute: str) -> bool:
     Returns:
         True if user confirms, False otherwise
     """
-    response = input(f"Are you sure you want to remove '{attribute}' from all files? (y/n): ").strip().lower()
-    return response == "y"
+    reply = ask_line(f"Are you sure you want to remove '{attribute}' from all files? (y/n): ")
+    return reply is not None and reply.strip().lower() == CONFIRM_REPLY

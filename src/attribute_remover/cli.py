@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from src.attribute_remover.core import SOURCE_FILE_PATTERNS
-from src.attribute_remover.interactive import confirm_removal, interactive_select_with_arrows
+from src.attribute_remover.interactive import confirm_removal, select_attribute
 from src.attribute_remover.loader import build_attributes_dict_from_path, load_attributes_to_remove
 from src.attribute_remover.processors import (
     is_file_or_directory,
@@ -84,7 +84,7 @@ def main() -> None:
                     sys.exit(1)
 
             all_attributes = collect_attributes_with_values_from_file(source_file)
-            selected = interactive_select_with_arrows(all_attributes)
+            selected = select_attribute(all_attributes)
 
             if selected is None:
                 print("No attribute selected. Exiting.")

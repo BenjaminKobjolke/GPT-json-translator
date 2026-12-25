@@ -557,6 +557,16 @@ python json_attribute_remover.py path/to/locales/
   settings.language: "en"
 ```
 
+**In the Tickets Watcher app:**
+
+The arrow-key menu needs a real console. When `TICKETS_WATCHER_COMMAND_RUN` is exactly `1`, the tool shows a numbered list instead and prints `::tw-input-line::` on its own line before each answer it reads:
+
+- Type the number of the attribute, or `q` to cancel. An invalid answer asks again.
+- Only `y` confirms the removal. Any other answer cancels it.
+- If the input closes before a question is answered, the tool removes nothing and exits with code 1. Cancelling exits with code 0.
+
+Runs with an attributes file never ask, and the same files are processed in both cases.
+
 **Requirements:**
 ```bash
 pip install questionary
