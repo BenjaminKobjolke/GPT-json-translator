@@ -173,3 +173,4 @@ tmp/commit_msg.tmp
 graphify-out/
 code_analysis_results/
 .reasonix/
+coding-rules.json
