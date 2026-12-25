@@ -1,36 +1,40 @@
+# Version
+3
+
+# Coding Rules (Pointer)
+
+This project's rules live in two files in the project root:
+
+- `CODING_RULES.md` — code quality and conventions. BINDING for all code work in
+  this repository, always.
+- `IMPLEMENTATION_FLOW.md` — the end-to-end flow to follow when planning and
+  implementing a change (checks, gates, Definition of Done).
+
+MANDATORY: Before writing or editing ANY code, you MUST Read BOTH files in full
+**in the current session**. Do not rely on memory of a previous session, a
+summary, or partial reads.
+
+If you are about to make a code change and have not read both files in this
+session: STOP, read them, then continue.
+
+An external tool may orchestrate the implementation itself. When a skill or run
+states that the implementation is orchestrated, ignore `IMPLEMENTATION_FLOW.md`
+entirely — the orchestrator runs those steps as its own phases. `CODING_RULES.md`
+stays binding either way.
+
+Next to `CODING_RULES.md`, apply also writes `CODING_RULES_PLAN.md`,
+`CODING_RULES_REVIEW.md` and `CODING_RULES_CODE.md`. When an orchestrator's run
+instructions name one of these step files, that file replaces `CODING_RULES.md`
+for that run; without such an instruction, `CODING_RULES.md` stays binding in full.
+
+Do not inline rules back into this file and do not use `@import` for either file —
+they are intentionally referenced, not imported.
+
+
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-## Coding Rules
-
-### General Rules
-- **Maximum file length: 300 lines** — split files when exceeded (exceptions: generated files, config files, test files with many similar cases)
-- **DRY** — extract shared logic into helpers or base abstractions; use constants for repeated values
-- **No God Classes** — keep each class focused on a single purpose; split by responsibility
-- **Type-safe values** — use strong, explicit types (enums, typed DTOs, Literal) instead of loose/stringly-typed values
-- **String constants** — centralize in a dedicated module/class; do not scatter raw strings
-- **Self-describing classes** — classes declare their own fields via Protocol/ABC; never hardcode field lists in consumers
-- **Naming conventions** — files: `snake_case`, classes: `PascalCase`, functions/variables: `snake_case`, constants: `UPPER_SNAKE_CASE`
-- **Security baseline** — never commit secrets; validate/sanitize user input at boundaries
-- **Input validation at boundaries** — use Pydantic for validation at API/user input boundaries
-- **Confirm dependency versions** — ask before adding new packages to ensure up-to-date versions
-
-### Python-Specific Rules
-- **`pyproject.toml` is the single source of truth** — no scattered config files; commit `uv.lock`
-- **`uv` for dependency management** — use `uv add`, `uv sync`, `uv run`; never use pip directly
-- **Formatting + linting + type checking**: `ruff check`, `ruff format --check`, `mypy`
-- **Type hints on public APIs** — all public functions/classes/methods must have typed parameters + return types
-- **Tests are mandatory** — use `pytest`; unit tests for core logic; no network in unit tests
-- **Use `spec=` with MagicMock** to catch interface mismatches
-- **Structured logging** — use `logging` module, not `print()` for production logging
-- **Required batch files**: `start.bat`, `install.bat`, `update.bat`, `tools/run_tests.bat`, `tools/run_integration_tests.bat`
-
-### Test-Driven Development
-1. Write tests first
-2. Run tests and confirm they fail
-3. Implement the change
-4. Run tests again and confirm they pass
+This project's code directory (graphify scan root) is `.`; the root `.graphifyignore` limits it to first-party code.
 
 ## Project Overview
 
