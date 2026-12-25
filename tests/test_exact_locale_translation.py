@@ -77,8 +77,8 @@ def test_per_locale_override_wins_only_for_its_locale(tmp_path: Path, fake):
 
     _run(source, LocaleMode.EXACT, ["pt-BR", "pt-PT"])
 
-    assert json.loads((source.parent / "pt-BR.json").read_text())["title"] == "Acompanhe hábitos"
-    assert json.loads((source.parent / "pt-PT.json").read_text())["title"] == "[pt-PT] Track habits"
+    assert json.loads((source.parent / "pt-BR.json").read_text(encoding="utf-8"))["title"] == "Acompanhe hábitos"
+    assert json.loads((source.parent / "pt-PT.json").read_text(encoding="utf-8"))["title"] == "[pt-PT] Track habits"
 
 
 def test_default_mode_still_writes_base_language_files(tmp_path: Path, fake):
