@@ -170,3 +170,6 @@ HANDOFF.md
 /PLAN_*.md
 claude-plans/
 tmp/commit_msg.tmp
+graphify-out/
+code_analysis_results/
+.reasonix/
