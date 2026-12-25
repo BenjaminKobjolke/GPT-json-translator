@@ -163,3 +163,10 @@ cython_debug/
 nul
 .claude
 tickets/
+
+# Claude working files
+PLAN.md
+HANDOFF.md
+/PLAN_*.md
+claude-plans/
+tmp/commit_msg.tmp
