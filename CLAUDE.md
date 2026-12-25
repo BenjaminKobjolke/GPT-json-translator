@@ -502,3 +502,15 @@ apply_overrides()
 - UTF-8 encoding enforced throughout for international character support
 - argparse used for CLI interfaces (supports `--help` flag)
 - All file I/O operations go through FileHandler for consistency
+
+## Code Analysis
+
+Run the changed-files analyzer after implementing a feature or fixing a bug:
+
+```powershell
+cmd /c ".\tools\analyze_changed_and_new_files.bat"
+```
+
+It checks changed and untracked files and fails on warnings or errors. For a full-project
+analysis, run `tools\analyze_code.bat`. Reports are written to `code_analysis_results/`.
+The local `tools\analyze_code_config.bat` selects the cli-code-analyzer checkout and Python.
