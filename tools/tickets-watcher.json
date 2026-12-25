@@ -3,18 +3,24 @@
     "TICKETS_WATCHER_COMMANDS.md": 3
   },
   "command_check_scripts": [
+    "analyze_changed_and_new_files.bat",
+    "analyze_code.bat",
+    "analyze_code_config.bat",
+    "fix_ruff_issues.bat",
     "graphify_update.bat",
     "run_integration_tests.bat",
     "run_tests.bat"
   ],
   "analysis_commands": [
     "tools\\run_tests.bat",
-    "tools\\run_integration_tests.bat"
+    "tools\\run_integration_tests.bat",
+    "tools\\analyze_changed_and_new_files.bat"
   ],
   "analysis_commands_seen": {
     "scripts": [
       "run_integration_tests.bat",
-      "run_tests.bat"
+      "run_tests.bat",
+      "analyze_changed_and_new_files.bat"
     ],
     "tests": true
   },
@@ -27,6 +33,14 @@
     },
     "tools\\run_integration_tests.bat": {
       "test": "green"
+    },
+    "tools\\analyze_changed_and_new_files.bat": {
+      "code_quality": "green"
     }
+  },
+  "analysis_command_kinds": {
+    "tools\\run_tests.bat": "test",
+    "tools\\run_integration_tests.bat": "test",
+    "tools\\analyze_changed_and_new_files.bat": "code_quality"
   }
 }
