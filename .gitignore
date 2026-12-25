@@ -156,10 +156,9 @@ cython_debug/
 /start_json_translator_summera_ai.bat
 /start_json_translator_cmdai_api.bat
 /start_json_translator_summera_ai_app.bat
-/start_json_translator_cmdai.bat
-/start_json_translator_cmdai_api.bat
 /start_json_translator_summera_ai_api.bat
 /settings.ini
+/tools/analyze_code_config.bat
 nul
 .claude
 tickets/
