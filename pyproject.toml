@@ -33,3 +33,6 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Built-in per-test limit: dump the stacks and stop the run when one test hangs.
+faulthandler_timeout = 120
+faulthandler_exit_on_timeout = true
