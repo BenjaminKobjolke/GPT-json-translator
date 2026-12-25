@@ -1,0 +1,28 @@
+# First-party code is src/ and the root *.py entry points; every other top-level folder is excluded.
+
+# Tests and dev tooling
+/tests/
+/tools/
+
+# Sample translation data and prompt texts
+/locales/
+/prompts/
+
+# Working files
+/claude-plans/
+/tickets/
+/tmp/
+
+# Local environments, editor/agent settings, caches and generated output
+/.claude/
+/.idea/
+/.mypy_cache/
+/.pytest_cache/
+/.reasonix/
+/.ruff_cache/
+/.venv/
+/__pycache__/
+/build/
+/code_analysis_results/
+/dist/
+/graphify-out/
