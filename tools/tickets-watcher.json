@@ -38,7 +38,7 @@
       "test": "green"
     },
     "tools\\analyze_changed_and_new_files.bat": {
-      "code_quality": "failed"
+      "code_quality": "green"
     }
   },
   "analysis_command_kinds": {
