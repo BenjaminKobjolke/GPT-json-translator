@@ -54,7 +54,8 @@ def create_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         '--translate-recursive',
         metavar='FILENAME',
-        help='Recursively search for subdirectories containing FILENAME and translate if no translations exist (e.g., "en.json")'
+        help='Recursively search for subdirectories containing FILENAME and '
+             'translate if no translations exist (e.g., "en.json")'
     )
 
     parser.add_argument(
