@@ -28,6 +28,9 @@
   "analysis_code_quality_answered": true,
   "project_id": 12440,
   "analysis_command_states": {
+    "tools/fix_ruff_issues.bat": {
+      "code_quality": "green"
+    },
     "tools\\run_tests.bat": {
       "test": "green"
     },
@@ -35,12 +38,13 @@
       "test": "green"
     },
     "tools\\analyze_changed_and_new_files.bat": {
-      "code_quality": "green"
+      "code_quality": "failed"
     }
   },
   "analysis_command_kinds": {
     "tools\\run_tests.bat": "test",
     "tools\\run_integration_tests.bat": "test",
     "tools\\analyze_changed_and_new_files.bat": "code_quality"
-  }
+  },
+  "analysis_format_command": "tools/fix_ruff_issues.bat"
 }
