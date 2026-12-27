@@ -4,24 +4,24 @@ Configuration settings for the JSON Translator.
 from typing import List, Optional, Dict, Any
 import os
 import configparser
-import sys
+
+from src.utils.locale_resolution import LocaleMode
 
 
 class ConfigManager:
     """
     Manages configuration settings for the JSON Translator.
     """
-    
+
     def __init__(self):
         """Initialize the configuration manager."""
         self.api_key: Optional[str] = None
         self.source_path: Optional[str] = None
         self.model: str = "gpt-4o-mini"  # Default model
         self.languages: List[str] = []
-        # "base" (pt-BR -> pt.json, default) or "exact" (pt-BR -> pt-BR.json)
-        self.locale_mode: str = "base"
+        self.locale_mode: LocaleMode = LocaleMode.BASE
         self._load_config()
-    
+
     @staticmethod
     def _get_config_value(
         config: configparser.ConfigParser,
@@ -73,8 +73,12 @@ class ConfigManager:
             if languages_str:
                 # Split by comma and strip whitespace
                 self.languages = [lang.strip() for lang in languages_str.split(',') if lang.strip()]
-            exact = self._get_config_value(config, 'Languages', 'exact_locales', 'false')
-            self.locale_mode = "exact" if exact and exact.lower() in ("1", "true", "yes") else "base"
+            exact_locales = self._get_config_value(config, 'Languages', 'exact_locales') or 'false'
+            exact = config.BOOLEAN_STATES.get(exact_locales.lower())
+            if exact is None:
+                print(f"[WARNING] exact_locales in settings.ini must be true or false, "
+                      f"not {exact_locales!r}; using false")
+            self.locale_mode = LocaleMode.EXACT if exact else LocaleMode.BASE
 
         except Exception as e:
             print(f"Error loading configuration: {str(e)}")
@@ -95,7 +99,7 @@ class ConfigManager:
             "et-EE", "lv-LV", "lt-LT", "he-IL", "fa-IR", "ur-PK", "bn-IN",
             "ta-IN", "te-IN", "mr-IN", "ml-IN", "th-TH", "vi-VN"
         ]
-    
+
     def _load_legacy_config(self) -> None:
         """
         Load configuration from config.py file for backward compatibility.
@@ -109,28 +113,28 @@ class ConfigManager:
                 if spec and spec.loader:
                     config = importlib.util.module_from_spec(spec)
                     spec.loader.exec_module(config)
-                    
+
                     # Extract configuration values
                     if hasattr(config, "API_KEY"):
                         self.api_key = config.API_KEY
-                    
+
                     if hasattr(config, "SOURCE_PATH") and not self.source_path:
                         self.source_path = config.SOURCE_PATH
-                    
+
                     if hasattr(config, "MODEL") and self.model == "gpt-4o-mini":
                         self.model = config.MODEL
-                    
+
                     if hasattr(config, "LANGUAGES") and not self.languages:
                         self.languages = config.LANGUAGES
-                        
+
                 print("Loaded configuration from config.py (legacy mode)")
             except Exception as e:
                 print(f"Error loading legacy configuration: {str(e)}")
-    
+
     def validate(self) -> bool:
         """
         Validate that required configuration is present.
-        
+
         Returns:
             True if configuration is valid, False otherwise
         """
@@ -138,13 +142,13 @@ class ConfigManager:
             print("Error: OpenAI API key is not configured.")
             print("Please set api_key in settings.ini or API_KEY in config.py.")
             return False
-        
+
         return True
-    
+
     def get_config(self) -> Dict[str, Any]:
         """
         Get the configuration as a dictionary.
-        
+
         Returns:
             Dictionary of configuration values
         """
