@@ -82,7 +82,7 @@ class RecursiveTranslator:
             )
 
             if not dirs_to_process:
-                print(f"All directories already have translations. Nothing to do.")
+                print("All directories already have translations. Nothing to do.")
                 return
 
             print(f"Found {len(dirs_to_process)} director(ies) without translations:")

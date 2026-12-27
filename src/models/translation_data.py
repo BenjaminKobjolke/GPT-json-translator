@@ -8,10 +8,10 @@ from src.utils.dict_utils import deep_merge
 
 class TranslationData:
     """
-    Class representing translation data including source content, 
+    Class representing translation data including source content,
     target languages, and translation hints.
     """
-    
+
     def __init__(
         self,
         source_json: Dict[str, Any],
@@ -46,7 +46,7 @@ class TranslationData:
         self.second_input_json = second_input_json
         self.second_language_code = second_language_code
         self.global_hints, self.field_hints = self._extract_hints()
-    
+
     def _extract_hints(self) -> Tuple[Dict[str, str], Dict[str, str]]:
         """
         Extract translation hints from the source JSON.
@@ -75,7 +75,7 @@ class TranslationData:
                 global_hints[key] = value
 
         return global_hints, field_hints
-    
+
     def get_filtered_source(self) -> Dict[str, Any]:
         """
         Get a copy of the source JSON with hint keys removed.
@@ -151,9 +151,9 @@ class TranslationResult:
     """
     Class representing the result of a translation operation.
     """
-    
+
     def __init__(
-        self, 
+        self,
         language_code: str,
         translated_content: Dict[str, Any],
         existing_content: Optional[Dict[str, Any]] = None,
@@ -161,7 +161,7 @@ class TranslationResult:
     ):
         """
         Initialize the TranslationResult object.
-        
+
         Args:
             language_code: The language code for this translation
             translated_content: The newly translated content
@@ -172,7 +172,7 @@ class TranslationResult:
         self.translated_content = translated_content
         self.existing_content = existing_content or {}
         self.overrides = overrides or {}
-    
+
     def get_merged_content(self) -> Dict[str, Any]:
         """
         Merge translated content with existing content and overrides.

@@ -2,7 +2,7 @@
 Translation service for the JSON Translator.
 """
 import json
-from typing import Dict, Any, List, Optional, Literal
+from typing import Dict, Any, Optional, Literal
 
 import openai
 
@@ -67,7 +67,7 @@ class TranslationService:
             hints_lines.append("")  # Add blank line
 
         return "\n".join(hints_lines)
-    
+
     def translate(
         self,
         target_lang: str,
@@ -100,14 +100,20 @@ class TranslationService:
         # Build the prompt based on whether dual-language mode is active
         if second_language_code:
             dual_lang_instruction = (
-                f"\n\nIMPORTANT: For each key, you may find a corresponding key with the suffix '_{second_language_code}' "
-                f"(e.g., 'greeting' and 'greeting_{second_language_code}'). "
-                f"The '_{second_language_code}' key contains the {second_language_code.upper()} translation of the original value. "
-                f"Use BOTH the original English value AND the {second_language_code.upper()} translation to inform your translation to {target_lang}. "
+                f"\n\nIMPORTANT: For each key, you may find a corresponding key with the suffix "
+                f"'_{second_language_code}' (e.g., 'greeting' and 'greeting_{second_language_code}'). "
+                f"The '_{second_language_code}' key contains the "
+                f"{second_language_code.upper()} translation of the original value. "
+                f"Use BOTH the original English value AND the {second_language_code.upper()} "
+                f"translation to inform your translation to {target_lang}. "
                 f"This dual-source approach helps produce more accurate and natural translations. "
-                f"In your output, only include the original keys (WITHOUT the '_{second_language_code}' suffix) with their translations."
+                f"In your output, only include the original keys "
+                f"(WITHOUT the '_{second_language_code}' suffix) with their translations."
             )
-            prompt = f"{hints_text}Translate the following JSON to {target_lang}:{dual_lang_instruction}\n\n{content_to_translate}\n"
+            prompt = (
+                f"{hints_text}Translate the following JSON to {target_lang}:"
+                f"{dual_lang_instruction}\n\n{content_to_translate}\n"
+            )
         else:
             prompt = f"{hints_text}Translate the following JSON to {target_lang}:\n\n{content_to_translate}\n"
 
@@ -138,7 +144,7 @@ class TranslationService:
         except Exception as e:
             print(f"Error calling OpenAI API for {target_lang}: {str(e)}")
             return {}
-    
+
     @staticmethod
     def filter_keys_for_translation(
         source_json: Dict[str, Any],
