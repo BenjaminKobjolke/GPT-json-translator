@@ -8,7 +8,6 @@ from typing import Dict, List, Tuple
 
 from src.models.extraction_data import (
     HtmlExtractionConfig,
-    ExtractedText,
     FileExtractionResult,
     ExtractionResult
 )

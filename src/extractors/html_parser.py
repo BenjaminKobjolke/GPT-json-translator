@@ -2,7 +2,7 @@
 
 import re
 from pathlib import Path
-from typing import List, Dict, Set
+from typing import List, Dict
 
 from src.models.extraction_data import ExtractedText, HtmlExtractionConfig
 from src.extractors.key_generator import KeyGenerator

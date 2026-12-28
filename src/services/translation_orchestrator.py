@@ -5,7 +5,6 @@ import concurrent.futures
 import json
 from typing import Dict, Any, List, Optional
 
-from src.config import ConfigManager
 from src.file_handler import FileHandler
 from src.translator import TranslationService
 from src.models.translation_data import TranslationData, TranslationResult

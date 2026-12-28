@@ -2,10 +2,9 @@
 Android XML string file handling utilities.
 """
 import xml.etree.ElementTree as ET
-from typing import Dict, Any, Tuple, List, Optional
+from typing import Dict, Any, Tuple
 from pathlib import Path
 import os
-import copy
 from src.utils.locale_resolution import LocaleMode, xml_qualifier
 
 
