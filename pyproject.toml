@@ -24,7 +24,11 @@ line-length = 120
 extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I"]
+select = ["E", "F", "W", "I", "C901"]
+
+[tool.ruff.lint.mccabe]
+# A limit of 10 flags build_translated_xml, which Ruff measures at 11.
+max-complexity = 10
 
 [tool.mypy]
 python_version = "3.11"
